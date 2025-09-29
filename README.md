@@ -1,2 +1,2 @@
-# Softsec-2
-Intentionally insecure
+# Crossfire
+Intentionally insecure, for your inconvenience.
