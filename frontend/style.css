@@ -1,0 +1,45 @@
+:root{
+    --bodycolor:rgb(40, 40, 72);
+    --textcolor:white;
+    --boxcolor:slategray;
+}
+
+body{
+    background-color:var(--bodycolor);
+    padding:0px;
+    margin:0px;
+}
+/*Topnav */
+.topnav {
+    
+    width:100%;
+    height:100%;
+    background-color:var(--boxcolor);
+    overflow:hidden;
+    padding:15px;
+}
+.topnav a{
+    padding: 5px;
+    color:var(--textcolor)
+}
+.topnav a:hover{
+    background-color:darkslategray
+}
+/*Body text*/
+p, h1, h2 {
+    text-align:center;
+    color:var(--textcolor);
+}
+input,button {
+    background-color:var(--boxcolor);
+}
+
+.post{
+    padding-bottom:1%;
+    width:30%;
+    background-color:var(--boxcolor);
+}
+.post p,h2{
+    text-align:left;
+    padding-left:5%;
+}
