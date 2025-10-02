@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark light">
+    <title>Crossfire</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <div class="browser-bar"> </div>
+        <h1 class="brand">Crossfire</h1>
+        <p class="tagline">Intentionally insecure</p>
+      </div>
+    </header>
+
+    <main class="container layout">
+      <section class="feed">
+        {% block content %}{% endblock %}
+      </section>
+
+      <aside class="sidebar">
+        <div class="panel">
+          <h3>Sidebar</h3>
+          <p>Slot in login box or user panel here.</p>
+          <div class="stack">
+            <input placeholder="Username">
+            <input type="password" placeholder="Password">
+            <div class="row">
+              <button class="btn">Log in</button>
+              <button class="btn ghost">Register</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </body>
+</html>
