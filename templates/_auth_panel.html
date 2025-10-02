@@ -1,0 +1,24 @@
+{% if user %}
+  <div class="panel">
+    <h3>Hello, {{ user }}</h3>
+    <form method="post" action="{{ url_for('logout') }}">
+      <button class="btn block" type="submit">Log out</button>
+    </form>
+  </div>
+{% else %}
+  <div class="panel">
+    <h3>Log in or register</h3>
+    <form method="post" action="{{ url_for('login') }}" class="stack">
+      <label>Username
+        <input name="username" placeholder="Username">
+      </label>
+      <label>Password
+        <input type="password" name="password" placeholder="Password">
+      </label>
+      <div class="row">
+        <button class="btn" type="submit">Log in</button>
+        <button class="btn ghost" type="submit" formaction="{{ url_for('register') }}">Register</button>
+      </div>
+    </form>
+  </div>
+{% endif %}
