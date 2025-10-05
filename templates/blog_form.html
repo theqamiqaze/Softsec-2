@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    <h2>Create a New Post</h2>
+
+    <form method="post" action="{{ url_for('new_post') }}">
+    <label>Title
+        <input name="title" placeholder="Post title" required>
+    </label>
+    <label>Content
+        <textarea name="content" placeholder="Your content..." required></textarea>
+    </label>
+    <button type="submit">Create Post</button>
+    </form>
+</body>
+</html>

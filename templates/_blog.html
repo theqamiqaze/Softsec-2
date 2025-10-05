@@ -1,0 +1,9 @@
+<article class="post-card">
+    <header class="post-header">
+        <h2>{{ post.title|safe }}</h2>
+        <h5>{{ post.user.username }}</h5>
+    </header>
+    <div class="post-excerpt">
+        {{ post.content|safe }}
+    </div>
+</article>

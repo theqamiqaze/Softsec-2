@@ -1,7 +1,8 @@
 from flask import Flask, render_template, redirect, url_for, request
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy.orm import Mapped, mapped_column
-from flask_login import LoginManager, login_user, login_required, logout_user, UserMixin
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy import String, Text, ForeignKey
+from flask_login import LoginManager, login_user, login_required, logout_user, UserMixin, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
 import os
@@ -20,67 +21,95 @@ db = SQLAlchemy(app)
 
 login_manager = LoginManager()
 login_manager.init_app(app)
-login_manager = LoginManager()
-login_manager.init_app(app)
 
 class User(UserMixin,db.Model):
     id: Mapped[int] = mapped_column(primary_key=True)
     username: Mapped[str] = mapped_column(unique=True)
     password: Mapped[str]
 
+    posts: Mapped[list["Post"]] = relationship("Post", back_populates="user")
+
     def __init__(self, username, password):
         self.username = username
         self.password = generate_password_hash(password)
 
+class Post(UserMixin,db.Model):
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(100), nullable=False, default="Untitled") 
+    content: Mapped[str] = mapped_column(String(1000), nullable=False, default="No Content")
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id"), nullable=False)
+    user: Mapped["User"] = relationship("User", back_populates="posts")
+
+
 with app.app_context():
+    db.drop_all()
     db.create_all()
 
 @login_manager.user_loader
 def load_user(user_id):
     return User.query.get(int(user_id))
 
-@app.route("/register", methods=["GET", "POST"])
+@app.route("/register", methods=["POST"])
 def register():
-    if request.method == "POST":
-        _username = request.form["username"]
-        _password = request.form["password"]
-        new_user = User(username=_username, password=_password)
+    _username = request.form["username"]
+    _password = request.form["password"]
+    if(not _username or not _password):
+        return redirect(url_for("index"))
+    
+    if db.session.execute(db.select(User).where(User.username == _username)).scalar():
+        return "User already exists!"
 
-        if db.session.execute(db.select(User).where(User.username==new_user.username)).scalar():
-            return "User already exists!"
+    new_user = User(username=_username, password=_password)
+    db.session.add(new_user)
+    db.session.commit()
+    return redirect(url_for("index")) 
 
-        db.session.add(new_user)
-        db.session.commit()
-        return redirect(url_for("login"))
-    return render_template("register.html")
-
-@app.route("/login", methods=["GET", "POST"])
+@app.route("/login", methods=["POST"])
 def login():
-    if request.method == "POST":
-        _username = request.form["username"]
-        _password = request.form["password"]
+    _username = request.form["username"]
+    _password = request.form["password"]
 
-        user = db.session.execute(db.select(User).where(User.username==_username)).scalar()
-        if user and check_password_hash(user.password, _password):
-            login_user(user)
-            return redirect(url_for("protected"))
+    user = db.session.execute(db.select(User).where(User.username==_username)).scalar()
+    if user and check_password_hash(user.password, _password):
+        login_user(user)
+    return redirect(url_for("index"))
 
-    return render_template("login.html")
+@app.route("/new-post", methods=["GET", "POST"])
+@login_required
+def new_post():
+    if(request.method == "POST"):
+        _title = request.form["title"]
+        _content = request.form["content"]
+
+        if _title and _content:
+            post = Post(
+                title=_title,
+                content=_content,
+                user=current_user
+            )
+
+            db.session.add(post)
+            db.session.commit()
+            return redirect(url_for("index"))
+        return redirect(url_for("new_post"))
+    return render_template("blog_form.html")
 
 @app.route("/protected")
 @login_required
 def protected():
     return "Logged in!"
 
-@app.route("/logout")
+@app.route("/logout", methods=["POST"])
 @login_required
 def logout():
     logout_user()
-    return "Logged out!"
+    return redirect(url_for("index"))
 
 @app.route("/")
 def index():
-    return render_template("index.html")
+    posts = Post.query.order_by(Post.id.desc()).all()
+    return render_template("index.html", posts=posts)
 
 if __name__ == "__main__":
     app.run(debug=True, host="127.0.0.1", port=5000)
