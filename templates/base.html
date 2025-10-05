@@ -16,24 +16,17 @@
       </div>
     </header>
 
+    <nav style="display: flex; justify-content: center; align-items: center; padding-top: 20px;">
+      <a href="{{ url_for('new_post') }}" class="btn">New Post</a>
+    </nav>
+
     <main class="container layout">
       <section class="feed">
         {% block content %}{% endblock %}
       </section>
 
       <aside class="sidebar">
-        <div class="panel">
-          <h3>Sidebar</h3>
-          <p>Slot in login box or user panel here.</p>
-          <div class="stack">
-            <input placeholder="Username">
-            <input type="password" placeholder="Password">
-            <div class="row">
-              <button class="btn">Log in</button>
-              <button class="btn ghost">Register</button>
-            </div>
-          </div>
-        </div>
+        {% include "_auth_panel.html" %}
       </aside>
     </main>
   </body>

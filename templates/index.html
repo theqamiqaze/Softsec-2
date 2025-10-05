@@ -1,29 +1,11 @@
 {% extends "base.html" %}
 {% block content %}
-  <article class="post-card">
-    <header class="post-header">
-      <h2>My post title</h2>
-      <nav class="post-actions">
-        <a href="#" aria-disabled="true">edit</a> | <a href="#" aria-disabled="true">delete</a>
-      </nav>
-    </header>
-    <div class="post-excerpt">
-      {{ "post text " * 100 }}
+  {% for post in posts%}
+    {% set current_post = post %}
+    {% include "_blog.html" %}
+  {% else %}
+    <div class="post-card" style="display:flex; text-align:center; color:var(--muted); font-style:italic; justify-content: center; align-items: center;">
+      No posts yet.
     </div>
-    <footer class="post-footer">
-      <a href="#" class="comments-link">13 comments</a>
-    </footer>
-  </article>
-
-  <article class="post-card">
-    <header class="post-header">
-      <h2>Other person post title</h2>
-    </header>
-    <div class="post-excerpt">
-      {{ "post text " * 120 }}
-    </div>
-    <footer class="post-footer">
-      <a href="#" class="comments-link">13 comments</a>
-    </footer>
-  </article>
+  {% endfor %}
 {% endblock %}
