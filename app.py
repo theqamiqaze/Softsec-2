@@ -1,4 +1,4 @@
-from flask import Flask, render_template, redirect, url_for, request
+from flask import Flask, render_template, redirect, url_for, request, flash, abort
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import String, Text, ForeignKey
@@ -52,17 +52,25 @@ def load_user(user_id):
 
 @app.route("/register", methods=["POST"])
 def register():
-    _username = request.form["username"]
-    _password = request.form["password"]
+    _username = request.form.get("username", "").strip()
+    _password = request.form.get("password", "")
     if(not _username or not _password):
+        flash("Both username and password are required.", "error")
         return redirect(url_for("index"))
     
-    if db.session.execute(db.select(User).where(User.username == _username)).scalar():
-        return "User already exists!"
+    existing = db.session.execute(
+        db.select(User).where(User.username == _username)
+    ).scalar_one_or_none()
+
+    if existing:
+        flash("User already exists. Try logging in or choose another username.", "error")
+        return redirect(url_for("index"))
 
     new_user = User(username=_username, password=_password)
     db.session.add(new_user)
     db.session.commit()
+
+    flash("Registration successful — you can now log in.", "success")
     return redirect(url_for("index")) 
 
 @app.route("/login", methods=["POST"])
@@ -94,6 +102,21 @@ def new_post():
             return redirect(url_for("index"))
         return redirect(url_for("new_post"))
     return render_template("blog_form.html")
+
+@app.route("/post/<int:post_id>/delete", methods=["POST"])
+@login_required
+def delete_post(post_id: int):
+    post = db.session.get(Post, post_id)
+    if not post:
+        abort(404)
+
+    if post.user_id != current_user.id:
+        abort(403)
+
+    db.session.delete(post)
+    db.session.commit()
+    return redirect(url_for("index"))
+
 
 @app.route("/protected")
 @login_required

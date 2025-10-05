@@ -1,4 +1,3 @@
-/* Dark mode-first, clean look (2010 blog vibes) */
 :root{
   --bg: #0b0f19;        /* page background */
   --surface: #121826;   /* cards/blocks */
@@ -54,3 +53,41 @@ input{width:100%;background:#0e1422;border:2px solid var(--line);color:var(--ink
 .btn:hover{border-color:var(--accent)}
 .btn.ghost{background:transparent}
 .btn.block{width:100%}
+
+.post-title{ margin:0 0 .5rem; font-size:1.25rem; font-weight:800 }
+.post-body{ color:var(--ink); white-space:pre-wrap } /* keeps line breaks */
+.post-meta{
+  display:flex; justify-content:space-between; align-items:center;
+  border-top:2px solid var(--line); margin-top:.75rem; padding-top:.5rem;
+  color:var(--muted); font-size:.95rem
+}
+.byline{ font-style:italic }
+
+.layout{
+  grid-template-columns: minmax(0,1fr) 320px; 
+  gap: 3rem;                               
+  align-items: start;                         
+}
+
+.post-card{ padding:1.25rem 1.5rem; }
+
+.btn.danger{ border-color:#ef4444; color:#ef4444 }
+.btn.danger:hover{ border-color:#f87171 }
+
+.flash-stack { display: flex; flex-direction: column; gap: .4rem; margin-bottom: .75rem; }
+.flash {
+  padding: .45rem .6rem;
+  border-radius: .35rem;
+  font-size: .95rem;
+  border: 1px solid transparent;
+}
+.flash.error {
+  background: rgba(239,68,68, .08);
+  color: #ef4444;
+  border-color: rgba(239,68,68,.18);
+}
+.flash.success {
+  background: rgba(34,197,94, .06);
+  color: #22c55e;
+  border-color: rgba(34,197,94,.12);
+}

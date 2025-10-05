@@ -1,5 +1,15 @@
 {% if current_user.is_authenticated %}
   <div class="panel">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack" aria-live="polite">
+          {% for category, msg in messages %}
+            <div class="flash {{ category }}">{{ msg }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
     <h3>Hello, {{ current_user.username }}</h3>
     <form method="post" action="{{ url_for('logout') }}">
       <button class="btn block" type="submit">Log out</button>
@@ -7,17 +17,31 @@
   </div>
 {% else %}
   <div class="panel">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack" aria-live="polite">
+          {% for category, msg in messages %}
+            <div class="flash {{ category }}">{{ msg }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
     <h3>Log in or register</h3>
-    <form method="post" action="{{ url_for('login') }}" class="stack">
+    <form method="post" action="{{ url_for('login') }}" class="stack" novalidate>
       <label>Username
-        <input name="username" placeholder="Username">
+        <input name="username" placeholder="Username" required>
       </label>
       <label>Password
-        <input type="password" name="password" placeholder="Password">
+        <input type="password" name="password" placeholder="Password" required>
       </label>
       <div class="row">
         <button class="btn" type="submit">Log in</button>
-        <button class="btn ghost" type="submit" formaction="{{ url_for('register') }}">Register</button>
+        <!-- explicit POST for the register action -->
+        <button class="btn ghost" type="submit"
+                formaction="{{ url_for('register') }}" formmethod="post">
+          Register
+        </button>
       </div>
     </form>
   </div>
