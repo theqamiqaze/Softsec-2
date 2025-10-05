@@ -54,7 +54,9 @@ def load_user(user_id):
 def register():
     _username = request.form["username"]
     _password = request.form["password"]
-
+    if(not _username or not _password):
+        return redirect(url_for("index"))
+    
     if db.session.execute(db.select(User).where(User.username == _username)).scalar():
         return "User already exists!"
 
@@ -80,15 +82,17 @@ def new_post():
         _title = request.form["title"]
         _content = request.form["content"]
 
-        post = Post(
-            title=_title,
-            content=_content,
-            user=current_user
-        )
+        if _title and _content:
+            post = Post(
+                title=_title,
+                content=_content,
+                user=current_user
+            )
 
-        db.session.add(post)
-        db.session.commit()
-        return redirect(url_for("index"))
+            db.session.add(post)
+            db.session.commit()
+            return redirect(url_for("index"))
+        return redirect(url_for("new_post"))
     return render_template("blog_form.html")
 
 @app.route("/protected")
