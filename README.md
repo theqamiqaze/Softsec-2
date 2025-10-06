@@ -1,8 +1,6 @@
 # Crossfire
 Intentionally insecure, for your inconvenience.
 
----
-
 # Running the app
 
 1. Extract files from the .zip to a directory of your choice.
