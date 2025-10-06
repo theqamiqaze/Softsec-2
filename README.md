@@ -36,7 +36,6 @@ python app.py
 
 7. Open your browser to: `http://127.0.0.1:5000`.
 
----
 
 # Example XSS commands for testing
 Copy and paste these in your blog post to test them.
