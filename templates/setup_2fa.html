@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark light">
+    <title>Crossfire</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <div class="browser-bar"></div>
+            <h1 class="brand">Crossfire</h1>
+            <p class="tagline">Intentionally insecure</p>
+        </div>
+    </header>
+
+    <main class="container layout">
+        <div class="panel" style="text-align:center;">
+            <h2>Scan the QR Code</h2>
+            <p>Open your authenticator app and scan this QR code to set up two-factor authentication.</p>
+            <img src="{{ url_for('qr') }}" alt="Scannable QR-code" style="margin: 1rem 0; width:250px; height:250px;">
+            <a href="{{ url_for('verify_2fa') }}">
+                <button class="btn block">Verify 2FA</button>
+            </a>
+        </div>
+    </main>
+</body>
+</html>
