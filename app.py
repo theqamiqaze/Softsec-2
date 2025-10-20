@@ -1,10 +1,11 @@
 from flask import Flask, render_template, redirect, url_for, request, flash, abort
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy import String, Text, ForeignKey
+from sqlalchemy import String, Text, ForeignKey, Integer, DateTime
 from flask_login import LoginManager, login_user, login_required, logout_user, UserMixin, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
+from datetime import datetime, timedelta
 import os
 
 load_dotenv()
@@ -16,8 +17,10 @@ print(f"[DB] Using SQLite file at: {DB_PATH}")
 
 app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{DB_PATH}"
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-
 db = SQLAlchemy(app)
+
+MAX_ATTEMPTS = 5
+LOCKOUT_TIME = timedelta(minutes=5)
 
 login_manager = LoginManager()
 login_manager.init_app(app)
@@ -26,6 +29,8 @@ class User(UserMixin,db.Model):
     id: Mapped[int] = mapped_column(primary_key=True)
     username: Mapped[str] = mapped_column(unique=True)
     password: Mapped[str]
+    failed_attempts: Mapped[int] = mapped_column(Integer, default=0)
+    lockout_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     posts: Mapped[list["Post"]] = relationship("Post", back_populates="user")
 
@@ -78,9 +83,31 @@ def login():
     _username = request.form["username"]
     _password = request.form["password"]
 
-    user = db.session.execute(db.select(User).where(User.username==_username)).scalar()
-    if user and check_password_hash(user.password, _password):
+    user: User = db.session.execute(db.select(User).where(User.username==_username)).scalar()
+    
+    now = datetime.now()
+
+    if not user:
+        flash("User does not exist","error")
+        return redirect(url_for("index"))
+    if user.lockout_until and user.lockout_until > now:
+        flash("User is timed out, try again later", "error")
+        return redirect(url_for("index"))
+
+    if check_password_hash(user.password, _password):
+        user.failed_attempts = 0
+        flash("logged in!","success")
         login_user(user)
+
+    else:
+        user.failed_attempts += 1
+        if user.failed_attempts>=MAX_ATTEMPTS:
+            user.lockout_until = now + LOCKOUT_TIME
+            user.failed_attempts = 0
+            flash(f"password is incorrect. timed out","error")
+        else:
+            flash(f"password is incorrect. {MAX_ATTEMPTS-user.failed_attempts} attempts remaining","error")
+        db.session.commit()
     return redirect(url_for("index"))
 
 @app.route("/new-post", methods=["GET", "POST"])

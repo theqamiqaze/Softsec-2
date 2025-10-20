@@ -15,11 +15,15 @@
         <p class="tagline">Intentionally insecure</p>
       </div>
     </header>
-
+    {% if current_user.is_authenticated %}
     <nav style="display: flex; justify-content: center; align-items: center; padding-top: 20px;">
       <a href="{{ url_for('new_post') }}" class="btn">New Post</a>
     </nav>
-
+    {% else %}
+    <nav style="display: flex; justify-content: center; align-items: center; padding-top: 32px;">
+      <p> </p>
+    </nav>
+    {% endif %}
     <main class="container layout">
       <section class="feed">
         {% block content %}{% endblock %}
