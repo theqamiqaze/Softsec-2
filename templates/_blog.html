@@ -2,7 +2,8 @@
   <h2 class="post-title">{{ post.title|safe }}</h2>
 
   <div class="post-body">
-    {{ post.content|safe }} <!--The |safe filter prevents automatic escaping of strings, making the website vulnerable to XSS.
+    {{ post.content }}
+    <!-- {{ post.content|safe }} The |safe filter prevents automatic escaping of strings, making the website vulnerable to XSS.
                                 Remove it to prevent XSS.-->
   </div>
 
