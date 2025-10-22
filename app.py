@@ -7,11 +7,13 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
 from datetime import datetime, timedelta
 from cryptography.fernet import Fernet
+from authlib.integrations.flask_client import OAuth
 import io
 import qrcode
 import os
 import pyotp
 import secrets
+
 
 load_dotenv()
 app = Flask(__name__)
@@ -34,6 +36,19 @@ LOCKOUT_TIME = timedelta(minutes=5)
 login_manager = LoginManager()
 login_manager.init_app(app)
 
+# Real OAuth2 provider (GitHub)
+oauth = OAuth(app)
+oauth.register(
+    name="github",
+    client_id=os.getenv("GITHUB_CLIENT_ID"),
+    client_secret=os.getenv("GITHUB_CLIENT_SECRET"),
+    access_token_url="https://github.com/login/oauth/access_token",
+    authorize_url="https://github.com/login/oauth/authorize",
+    api_base_url="https://api.github.com/",
+    client_kwargs={"scope": "read:user user:email"},
+)
+
+
 class User(UserMixin,db.Model):
     id: Mapped[int] = mapped_column(primary_key=True)
     username: Mapped[str] = mapped_column(unique=True)
@@ -45,6 +60,9 @@ class User(UserMixin,db.Model):
     otp_enabled: Mapped[bool] = mapped_column(nullable=True)
 
     posts: Mapped[list["Post"]] = relationship("Post", back_populates="user")
+
+    # For Oauth2
+    github_id: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True)
 
     def __init__(self, username, password):
         self.username = username
@@ -169,7 +187,7 @@ def login():
     _username = request.form["username"]
     _password = request.form["password"]
 
-    user = db.session.execute(db.select(User).where(User.username==_username)).scalar() # Just getting the user that  is logging in
+    user = db.session.execute(db.select(User).where(User.username==_username)).scalar() # Just getting the user that is logging in
     if user and check_password_hash(user.password, _password) and user.otp_enabled:
         session["pending_user_id"] = user.id
         return redirect(url_for("verify_2fa"))
@@ -183,7 +201,7 @@ def verify_2fa():
         if(current_user.is_anonymous):
             user_id = session["pending_user_id"] # Get user id from login path
             if not user_id:
-                flash("Session expired or user does not exis!")
+                flash("Session expired or user does not exist!")
                 return redirect(url_for("index"))
             user = User.query.get(user_id)
             if not user:
@@ -222,6 +240,132 @@ def verify_2fa():
                 return redirect(url_for("verify_2fa"))
     return render_template("totp_form.html")
 
+# OAuth2 routes for GitHub
+@app.route("/login/github", methods=["GET"], endpoint="login_github")
+def login_github():
+    redirect_uri = os.getenv("OAUTH_REDIRECT_BASE", "http://127.0.0.1:5000") + url_for("github_callback")
+    return oauth.github.authorize_redirect(redirect_uri)
+
+
+@app.route("/auth/callback", methods=["GET"])
+def github_callback():
+    # handle “Cancel” etc.
+    if request.args.get("error"):
+        flash(f"GitHub OAuth error: {request.args.get('error_description') or request.args.get('error')}", "error")
+        return redirect(url_for("index"))
+
+    try:
+        token = oauth.github.authorize_access_token()
+    except Exception as e:
+        flash(f"OAuth token exchange failed: {e}", "error")
+        return redirect(url_for("index"))
+
+    if not token:
+        flash("OAuth token exchange returned no token.", "error")
+        return redirect(url_for("index"))
+
+    # profile + (try) verified primary email
+    try:
+        profile = oauth.github.get("user").json()
+        emails  = oauth.github.get("user/emails").json()
+    except Exception as e:
+        flash(f"Failed to fetch GitHub profile/emails: {e}", "error")
+        return redirect(url_for("index"))
+
+    email = next((e["email"] for e in emails if e.get("primary") and e.get("verified")), None)
+    gh_id = str(profile.get("id"))
+    username = profile.get("login") or (email.split("@")[0] if email else f"github_{gh_id}")
+
+    # find or create user
+    user = User.query.filter_by(github_id=gh_id).first()
+    if not user and email:
+        user = User.query.filter_by(username=email).first()
+
+    if not user:
+        user = User(username=email or username, password=os.urandom(8).hex())
+        user.github_id = gh_id
+        db.session.add(user)
+    else:
+        if not user.github_id:
+            user.github_id = gh_id
+
+    try:
+        db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        flash(f"Database error while saving OAuth user: {e}", "error")
+        return redirect(url_for("index"))
+
+    login_user(user)
+
+    return redirect(url_for("index"))
+
+# Mock OAuth2 provider for assignment test script
+if os.getenv("ENABLE_MOCK_OAUTH", "").lower() in ("1", "true", "yes"):
+    from urllib.parse import urlencode
+    import time
+
+    AUTH_CODES = {}     # code -> {client_id, redirect_uri, exp, used}
+    ACCESS_TOKENS = {}  # token -> {sub, exp}
+
+    MOCK_CLIENT_ID = os.getenv("MOCK_CLIENT_ID", "YOUR_CLIENT_ID")
+    MOCK_CLIENT_SECRET = os.getenv("MOCK_CLIENT_SECRET", "YOUR_CLIENT_SECRET")
+
+    def _now(): return int(time.time())
+
+    @app.route("/approve_auth", methods=["POST"])
+    def approve_auth():
+        client_id = request.form.get("client_id")
+        redirect_uri = request.form.get("redirect_uri")
+        if client_id != MOCK_CLIENT_ID or not redirect_uri:
+            abort(400, "invalid_client or missing redirect_uri")
+
+        code = secrets.token_urlsafe(24)
+        AUTH_CODES[code] = {
+            "client_id": client_id,
+            "redirect_uri": redirect_uri,
+            "exp": _now() + 300,  # 5 minutes
+            "used": False,
+        }
+
+        location = f"{redirect_uri}?{urlencode({'code': code, 'state': 'dummy'})}"
+        return redirect(location, code=302)
+
+    @app.route("/token", methods=["POST"])
+    def token():
+        code = request.form.get("code")
+        redirect_uri = request.form.get("redirect_uri")
+        client_id = request.form.get("client_id")
+        client_secret = request.form.get("client_secret")
+
+        data = AUTH_CODES.get(code)
+        if not data or data["used"] or data["exp"] < _now():
+            abort(400, "invalid_grant")
+        if client_id != MOCK_CLIENT_ID or client_secret != MOCK_CLIENT_SECRET:
+            abort(401, "invalid_client")
+        if redirect_uri != data["redirect_uri"]:
+            abort(400, "redirect_uri mismatch")
+
+        data["used"] = True
+        token = secrets.token_urlsafe(32)
+        ACCESS_TOKENS[token] = {"sub": "demo_user", "exp": _now() + 3600}
+        return {"access_token": token, "token_type": "Bearer", "expires_in": 3600}
+
+    @app.route("/protected_resource", methods=["GET"])
+    def protected_resource():
+        auth = request.headers.get("Authorization", "")
+        if not auth.startswith("Bearer "):
+            abort(401)
+        token = auth.split(" ", 1)[1]
+        meta = ACCESS_TOKENS.get(token)
+        if not meta or meta["exp"] < _now():
+            abort(401)
+        return {"message": "Hello from protected resource!", "user": meta["sub"]}
+
+    # Ensuring the script's REDIRECT_URI exist so the GET isn't a 404
+    @app.route("/callback", methods=["GET"])
+    def mock_callback_landing():
+        return "Authorization code received.", 200
 
 if __name__ == "__main__":
-    app.run(debug=True, host="127.0.0.1", port=5000)
+    app.run(debug=True, use_reloader=False, host="127.0.0.1", port=5000)
