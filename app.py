@@ -40,6 +40,7 @@ class User(UserMixin,db.Model):
     password: Mapped[str]
     failed_attempts: Mapped[int] = mapped_column(Integer, default=0)
     lockout_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    lockout_ip: Mapped[str]
     user_otp_secret: Mapped[str | None] = mapped_column(String(32), nullable=True)
     otp_enabled: Mapped[bool] = mapped_column(nullable=True)
 
