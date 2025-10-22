@@ -3,6 +3,8 @@ from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import String, Text, ForeignKey, Integer, DateTime
 from flask_login import LoginManager, login_user, login_required, logout_user, UserMixin, current_user
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
 from datetime import datetime, timedelta
@@ -21,6 +23,13 @@ app.secret_key = os.getenv("SECRET_KEY", secrets.token_urlsafe(32))
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 DB_PATH = os.path.join(BASE_DIR, "sqlite.db")
 print(f"[DB] Using SQLite file at: {DB_PATH}")
+
+limiter = Limiter(
+    app=app,
+    key_func=get_remote_address,
+    storage_uri="memory://",
+    default_limits=["150 per hour","20 per minute"]
+)
 
 # Encryption key for OTP secrets
 fernet_key = os.getenv("FERNET_KEY", Fernet.generate_key().decode())
@@ -183,6 +192,7 @@ def qr():
 def setup_2fa():
     return render_template("setup_2fa.html")
 @app.route("/login", methods=["POST"])
+@limiter.limit("5 per 5 minutes")
 def login():
     _username = request.form["username"]
     _password = request.form["password"]
